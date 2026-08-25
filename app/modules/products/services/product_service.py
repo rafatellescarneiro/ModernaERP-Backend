@@ -1,0 +1,182 @@
+from typing import Optional
+
+from app.modules.products.models import Product
+from app.modules.products.repositories import ProductRepository
+
+class ProductService:
+    """
+    Camada responsável pelas regras de negócio
+    relacionadas aos produtos.
+    """
+
+    def __init__(
+        self,
+        repository: ProductRepository,
+    ) -> None:
+
+        self.repository = repository
+
+    def get_all(self) -> list[Product]:
+        """
+        Retorna todos os produtos.
+        """
+
+        return self.repository.find_all()
+
+    def get_by_id(
+        self,
+        product_id: str,
+    ) -> Optional[Product]:
+        """
+        Busca um produto pelo ID.
+        """
+
+        return self.repository.find_all(
+            product_id,
+        )
+
+    def find_by_codigo(
+        self,
+        codigo: str,
+    ) -> Optional[Product]:
+        """
+        Busca um produto pelo código.
+        """
+
+        normalized_codigo = codigo.strip()
+
+        if not normalized_codigo:
+            return None
+        
+        return self.repository.find_by_codigo(
+            normalized_codigo,
+        )
+
+    def find_by_sku(
+        self,
+        sku: str,
+    ) -> Optional[Product]:
+        """
+        Busca um produto pelo SKU.
+        """
+
+        normalized_sku = sku.strip()
+
+        if not normalized_sku:
+            return None
+
+        return self.repository.find_by_sku(
+            normalized_sku,
+        )
+    def create(
+        self,
+        product: Product,
+    ) -> Product: 
+        """
+        Cria um novo produto.
+        """
+
+        existing_codigo = (
+            self.repository.find_by_codigo(
+                product.codigo,
+            )
+        )
+
+        if existing_codigo is not None:
+            raise ValueError(
+                "Já existe um produto com este código."
+            )
+
+        existing_sku = (
+            self.repository.find_by_sku(
+                product.sku,
+            )
+        )
+
+        if existing_sku is not None:
+            raise ValueError(
+                "Já existe um produto com este SKU."
+            )
+        
+
+        return self.repository.save(
+            product,
+        )
+
+    def update(
+        self,
+        product: Product,
+    ) -> Product:
+        """
+        Atualiza um produto existente.
+        """
+
+        existing_product = (
+            self.repository.find_by_id(
+                product.id,
+            )
+        )
+
+        if existing_product is not None:
+            raise ValueError(
+                "Produto não encontrado."
+            )
+
+        codigo_product = (
+            self.repository.find_by_codigo(
+                product.codigo,
+            )
+        )
+
+        if(
+            codigo_product is not None
+            and codigo_product.id != product.id
+        ):
+            raise ValueError(
+                "Já existe outro produto com este código."
+            )
+
+        sku_product = (
+            self.repository.find_by_sku(
+                product.sku,
+            )
+        )
+
+        if(
+            sku_product is not None
+            and sku_product.id != product.id
+        ):
+            raise ValueError(
+                "Já existe outro produto com este SKU."
+            )
+
+        return self.repository.update(
+            product,
+        )
+
+    def delete(
+        self,
+        product_id: str,
+    ) -> None:
+        """
+        Exclui um produto.
+        """
+
+        product = (
+            self.repository.find_by_id(
+                product_id,
+            )
+        )
+
+        if product is None: 
+            raise ValueError(
+                "Produto não encontrado."
+            )
+
+        self.repository.delete(
+            product,
+        )
+
+
+    
+    
