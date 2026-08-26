@@ -31,7 +31,7 @@ class ProductService:
         Busca um produto pelo ID.
         """
 
-        return self.repository.find_all(
+        return self.repository.find_by_id(
             product_id,
         )
 
@@ -117,7 +117,7 @@ class ProductService:
             )
         )
 
-        if existing_product is not None:
+        if existing_product is None:
             raise ValueError(
                 "Produto não encontrado."
             )
