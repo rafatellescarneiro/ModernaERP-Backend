@@ -16,12 +16,14 @@ class ProductService:
 
         self.repository = repository
 
+
     def get_all(self) -> list[Product]:
         """
         Retorna todos os produtos.
         """
 
         return self.repository.find_all()
+
 
     def get_by_id(
         self,
@@ -34,6 +36,7 @@ class ProductService:
         return self.repository.find_by_id(
             product_id,
         )
+
 
     def find_by_codigo(
         self,
@@ -52,6 +55,7 @@ class ProductService:
             normalized_codigo,
         )
 
+
     def find_by_sku(
         self,
         sku: str,
@@ -68,6 +72,23 @@ class ProductService:
         return self.repository.find_by_sku(
             normalized_sku,
         )
+
+
+    def search(
+            self,
+            term: str,
+        ) -> list[Product]:
+    
+            normalized_term = term.strip()
+
+            if not normalized_term:
+                return self.repository.find_all()
+
+            return self.repository.search(
+                normalized_term,
+            )
+
+
     def create(
         self,
         product: Product,
@@ -102,6 +123,7 @@ class ProductService:
         return self.repository.save(
             product,
         )
+
 
     def update(
         self,
@@ -154,6 +176,42 @@ class ProductService:
             product,
         )
 
+    def update_step(
+        self,
+        product_id: str,
+        step: str,
+    ) -> Product:
+
+        product = self.repository.find_by_id(
+            product_id,
+        )
+
+        if product is None:
+            raise ValueError(
+                "Produto não encontrado."
+            )
+
+        allowed_steps = {
+            "ERP",
+            "DESCRIPTION",
+            "IMAGES",
+            "PRECODE",
+            "MARKETPLACE",
+            "FINISHED",
+        }
+
+        if step not in allowed_steps:
+            raise ValueError(
+                "Etapa inválida."
+            )
+
+        product.etapa = step
+
+        return self.repository.update(
+            product,
+        )
+    
+
     def delete(
         self,
         product_id: str,
@@ -177,6 +235,4 @@ class ProductService:
             product,
         )
 
-
-    
     

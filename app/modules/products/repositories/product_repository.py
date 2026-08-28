@@ -39,6 +39,25 @@ class ProductRepository:
             sku=sku,
         ).first()
 
+    def search(
+        self,
+        term: str,
+    ) -> list[Product]:
+
+
+        search_term = f"%{term}%"
+
+        return (
+            Product.query
+            .filter(
+                db.or_(
+                    Product.codigo.ilike(search_term),
+                    Product.sku.ilike(search_term),
+                )
+            )
+            .all()
+        )
+
     def save(
         self,
         product: Product,
@@ -65,3 +84,5 @@ class ProductRepository:
 
         db.session.delete(product)
         db.session.commit()
+
+    

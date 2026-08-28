@@ -16,6 +16,30 @@ products_bp = Blueprint(
     url_prefix="/api/products",
 )
 
+def serialize_product(
+    product: Product,
+) -> dict:
+
+    return {
+        "id": product.id,
+        "codigo": product.codigo,
+        "sku": product.sku,
+        "titulo": product.titulo,
+        "descricao": product.descricao,
+        "quantidade": product.quantidade,
+        "dataCadastro": (
+            product.data_cadastro.isoformat()
+            if product.data_cadastro
+            else None
+        ),
+        "previsaoMarketplace": (
+            product.previsao_marketplace.isoformat()
+            if product.previsao_marketplace
+            else None
+        ),
+        "etapa": product.etapa,
+    }
+
 @products_bp.get("")
 def get_products():
 
@@ -29,25 +53,7 @@ def get_products():
 
     return jsonify(
         [
-            {
-                "id": product.id,
-                "codigo": product.codigo,
-                "sku": product.sku,
-                "titulo": product.titulo,
-                "descricao": product.descricao,
-                "quantidade": product.quantidade,
-                "dataCadastro": (
-                    product.data_cadastro.isoformat()
-                    if product.data_cadastro
-                    else None
-                ),
-                "previsaoMarketplace":(
-                    product.previsao_marketplace.isoformat()
-                    if product.previsao_marketplace
-                    else None
-                ),
-                "etapa": product.etapa,
-            }
+            serialize_product(product)
             for product in products
         ]
     
@@ -111,21 +117,42 @@ def create_product():
             product,
         )
 
-        return jsonify({
-            "id": created_product.id,
-            "codigo": created_product. codigo,
-            "sku": created_product.sku,
-            "titulo": created_product.titulo,
-            "descricao": created_product.descricao,
-            "quantidade": created_product.quantidade,
-            "etapa": created_product.etapa,
-        }), 201
+        return jsonify(
+            serialize_product(created_product)
+        ), 201
 
     except ValueError as error: 
 
         return jsonify({
             "message": str(error),
         }), 409
+
+
+@products_bp.get("/search")
+def search_products():
+
+    term = request.args.get(
+        "term",
+        "",
+    )
+
+    repository = ProductRepository()
+
+    service = ProductService(
+        repository,
+    )
+
+    products = service.search(
+        term,
+    )
+
+    return jsonify(
+        [
+            serialize_product(product)
+            for product in products
+        ]
+    )
+
 
 @products_bp.get("/<product_id>")
 def get_product(product_id: str):
@@ -145,25 +172,9 @@ def get_product(product_id: str):
             "message": "Produto não encontrado."
         }), 404
 
-    return jsonify({
-        "id": product.id,
-        "codigo": product.codigo,
-        "sku": product.sku,
-        "titulo": product.titulo,
-        "descricao": product.descricao,
-        "quantidade": product.quantidade,
-        "dataCadastro": (
-            product.data_cadastro.isoformat()
-            if product.data_cadastro
-            else None
-        ),
-        "previsaoMarketplace": (
-            product.previsao_marketplace.isoformat()
-            if product.previsao_marketplace
-            else None
-        ),
-        "etapa": product.etapa,
-    })
+    return jsonify(
+        serialize_product(product)
+    )
 
 @products_bp.put("/<product_id>")
 def update_product(product_id: str):
@@ -210,7 +221,7 @@ def update_product(product_id: str):
         }), 400
 
     existing_product.codigo = data["codigo"].strip()
-    existing_product.sku = data["codigo"].strip()
+    existing_product.sku = data["sku"].strip()
     existing_product.titulo = data["titulo"].strip()
     existing_product.descricao = data.get(
         "descricao",
@@ -237,25 +248,68 @@ def update_product(product_id: str):
             "message": str(error)
         }), 409
     
-    return jsonify({
-            "id": updated_product.id,
-            "codigo": updated_product.codigo,
-            "sku": updated_product.sku,
-            "titulo": updated_product.titulo,
-            "descricao": updated_product.descricao,
-            "quantidade": updated_product.quantidade,
-            "dataCadastro": (
-                updated_product.data_cadastro.isoformat()
-                if updated_product.data_cadastro
-                else None
-            ),
-            "previsaoMarketplace": (
-                updated_product.previsao_marketplace.isoformat()
-                if updated_product.previsao_marketplace
-                else None
-            ),
-            "etapa": updated_product.etapa,
-        })
+    return jsonify(
+            serialize_product(updated_product)
+            )
+
+@products_bp.patch("/<product_id>/step")
+def update_product_step(
+    product_id: str,
+):
+
+    data = request.get_json(
+        silent = True,
+    )
+
+    if not data:
+        return jsonify({
+            "message":
+                "O corpo da requisição é obrigatório."
+        }), 400
+    
+    step = data.get(
+        "step",
+    )
+
+    if not step:
+        return jsonify({
+            "message":
+                "A etapa é obrigatória."
+        }), 400
+
+    repository = ProductRepository()
+
+    service = ProductService(
+        repository,
+    )
+
+    try:
+
+        product = service.update_step(
+            product_id,
+            step,
+        )
+
+    except ValueError as error:
+
+        message = str(error)
+
+        status_code = (
+            404
+            if message == "Produto não encontrado."
+            else 400
+        )
+
+        return jsonify({
+            "message": message,
+        }), status_code
+
+    return jsonify(
+        serialize_product(
+            product,
+        )
+    )
+
 
 @products_bp.delete("/<product_id>")
 def delete_product(product_id: str):
