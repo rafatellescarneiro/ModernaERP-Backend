@@ -2,6 +2,10 @@ from typing import Optional
 
 from app.modules.products.models import Product
 from app.modules.products.repositories import ProductRepository
+from app.modules.products.models.product_marketplace import (
+    ProductMarketplace,
+)
+from app.modules.marketplaces.repositories import MarketplaceRepository
 
 class ProductService:
     """
@@ -235,4 +239,153 @@ class ProductService:
             product,
         )
 
-    
+    def add_marketplace(
+        self,
+        product_id: str,
+        marketplace_id: int,
+    )-> Product:
+        
+        product = self.repository.find_by_id(
+            product_id,
+        )
+
+        if product is None:
+            raise ValueError(
+                "Produto não encontrado."
+            )
+
+        marketplace_repository = (
+            MarketplaceRepository()
+        )
+
+        marketplace_data = (
+            marketplace_repository.find_by_id(
+                marketplace_id,
+            )
+        )
+
+        if marketplace_data is None:
+            raise ValueError(
+                "Marketplace não encontrado."
+            )
+
+        if not marketplace_data.ativo:
+            raise ValueError(
+                "Marketplace está inativo."
+            )
+        
+        existing_marketplace = next(
+            (
+                product_marketplace
+                for product_marketplace 
+                in product.marketplaces
+                if product_marketplace.marketplace_id
+                == marketplace_id
+            ),
+            None,
+        )
+
+        if existing_marketplace:
+            raise ValueError(
+                "Marketplace já cadastrado para este produto."
+            )
+
+        product_marketplace = ProductMarketplace(
+            marketplace_id=marketplace_data.id,
+            status="NOT_SENT",
+        )
+
+        product.marketplaces.append(
+            product_marketplace,
+        )
+
+        return self.repository.update(
+            product,
+        )
+
+    def update_marketplace_status(
+        self,
+        produtc_id: str,
+        marketplace_id: int,
+        status: str,
+    ) -> Product:
+        product = self.repository.find_by_id(
+            produtc_id,
+        )
+
+        if product is None:
+            raise ValueError(
+                "Produto não encontrado."
+            )
+
+        allowed_statuses = {
+            "NOT_SENT",
+            "PROCESSING",
+            "SENT",
+            "ERROR",
+        }
+
+        if status not in allowed_statuses:
+            raise ValueError(
+                "Status de marketplace inválido."
+            )
+
+        marketplace = next(
+            (
+                marketplace
+                for marketplace
+                in product.marketplaces
+                if marketplace.id
+                == marketplace_id
+            ),
+            None,
+        )
+
+        if marketplace is None:
+            raise ValueError(
+                "Marketplace não encontrado."
+            )
+            
+        marketplace.status = status
+
+        return self.repository.update(
+            product,
+        )
+
+    def delete_marketplace(
+        self,
+        product_id: str,
+        marketplace_id: int,
+    ) -> Product:
+        product = self.repository.find_by_id(
+            product_id,
+        )
+
+        if product is None:
+            raise ValueError(
+                "Produto não encontrado."
+            )
+
+        marketplace = next(
+            (
+                marketplace
+                for marketplace
+                in product.marketplaces
+                if marketplace.id
+                == marketplace_id
+            ),
+            None,
+        )
+
+        if marketplace is None:
+            raise ValueError(
+                "Marketplace não encotrado."
+            )
+
+        product.marketplaces.remove(
+            marketplace,
+        )
+
+        return self.repository.update(
+            product,
+        )

@@ -57,6 +57,13 @@ class Product(db.Model):
         default="ERP",
     )
 
+    marketplaces = db.relationship(
+        "ProductMarketplace",
+        backref= "product",
+        lazy= True,
+        cascade="all, delete-orphan"
+    )
+
     def __repr__(self) -> str:
         return(
             f"<Product "

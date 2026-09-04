@@ -10,10 +10,17 @@ from flask import Flask
 from flask_cors import CORS
 
 from app.config import Config
-from app.extensions import db
+from app.extensions import (
+    db,
+    migrate
+)
 
 from app.modules.products.routes import products_bp
+from app.modules.marketplaces.routes import marketplaces_bp
 
+from app.modules.products.models import Product
+from app.modules.products.models.product_marketplace import ProductMarketplace
+from app.modules.marketplaces.models import Marketplace
 
 def create_app() -> Flask:
     """
@@ -49,8 +56,17 @@ def create_app() -> Flask:
 
     db.init_app(app)
 
+    migrate.init_app(
+        app,
+        db,
+    )
+
     app.register_blueprint(
         products_bp,
+    )
+
+    app.register_blueprint(
+        marketplaces_bp,
     )
 
     @app.get("/")
@@ -76,7 +92,7 @@ def create_app() -> Flask:
             "status": "online",
         }
 
-    from app.modules.products.models import Product
+    
 
     with app.app_context():
         db.create_all()

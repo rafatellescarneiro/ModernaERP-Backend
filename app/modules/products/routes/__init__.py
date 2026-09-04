@@ -38,6 +38,25 @@ def serialize_product(
             else None
         ),
         "etapa": product.etapa,
+        "marketplaces": [
+            {
+                "id":
+                    marketplace.id,
+
+                "marketplace_id":
+                    marketplace.marketplace_id,
+
+                "marketplace":(
+                    marketplace.marketplace_data.nome,
+                ),
+
+                "status":
+                    marketplace.status,
+            }
+
+            for marketplace
+            in product.marketplaces
+        ],
     }
 
 @products_bp.get("")
@@ -336,7 +355,137 @@ def delete_product(product_id: str):
         "message": "Produto excluído com sucesso."
     }), 200
 
+
+@products_bp.post("/<product_id>/marketplaces")
+def add_product_marketplace(product_id: str):
+
+    data = request.get_json(silent=True)
+
+    if not data:
+        return jsonify({
+            "message": "O corpo da requisição é obirgatório."
+        }), 400
+
+    marketplace_id = data.get(
+            "marketplace_id",
+        )
+
+
+    if marketplace_id is None:
+        return jsonify({
+            "message":
+                "O marketplace é obrigatório."
+        }), 400
+
+    repository = ProductRepository()
+
+    service = ProductService(repository)
+
+    try:
+        product = service.add_marketplace(
+            product_id,
+            marketplace_id,
+        )
+    except ValueError as error:
+        message = str(error)
+
+        status_code = (
+            404
+            if message in {
+                "Produto não encontrado.",
+                "Marketplace não encontrado."
+            }
+            else 400
+        )
+
+        return jsonify({
+            "message": message,
+        }), status_code
     
+    return jsonify(
+        serialize_product(product)
+    ), 201
+
+@products_bp.patch(
+    "/<product_id>/marketplaces/<int:product_marketplace_id>/status"
+)
+def update_marketplace_status(
+    product_id: str,
+    product_marketplace_id: int,
+): 
+    data = request.get_json(silent=True)
+
+    if not data:
+        return jsonify({
+            "message": "O corpo da requisição é obrigatório."
+        }), 400
+
+    status = data.get("status")
+
+    if not status:
+        return jsonify({
+            "message": "O status é obrigatório."
+        }), 400
+
+    repository = ProductRepository()
+    service = ProductService(repository)
+
+    try:
+        product = service.update_marketplace_status(
+            product_id,
+            product_marketplace_id,
+            status,
+        )
+
+    except ValueError as error:
+        message = str(error)
+
+        status_code = (
+            404
+            if message in {
+                "Produto não encontrado.",
+                "Marketplace não encontrado."
+            }
+            else 400
+        )
+
+        return jsonify({
+            "message": message,
+        }), status_code
+
+    return jsonify(
+        serialize_product(product)
+    )
+
+@products_bp.delete(
+    "/<product_id>/marketplaces/<int:product_marketplace_id>"
+)
+def delete_product_marketplace(
+    product_id:str,
+    product_marketplace_id: int,
+):
+
+    repository = ProductRepository()
+
+    service = ProductService(repository)
+
+    try:
+        product = service.delete_marketplace(
+            product_id,
+            product_marketplace_id,
+        )
+    except ValueError as error:
+        message = str(error)
+
+        return jsonify({
+            "message": message,
+        }), 400
+
+    return jsonify(
+        serialize_product(product)
+    )
+
+
     
 
 
